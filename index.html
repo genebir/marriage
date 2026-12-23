@@ -16,11 +16,23 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  <style>
+    #loading{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#fbfbfa;transition:opacity .6s,visibility .6s}
+    #loading svg{width:72px;fill:none;stroke-width:1.6;stroke-linecap:round}
+    #loading circle{stroke-dasharray:1;animation:wind 1.8s ease-in-out infinite}
+    #loading .b{stroke:#4a6583}#loading .r{stroke:#a04a4a}
+    @keyframes wind{0%{stroke-dashoffset:1}55%,70%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
+    .loading{overflow:hidden}
+    html:not(.loading) #loading{opacity:0;visibility:hidden}
+    @media (prefers-reduced-motion:reduce){#loading circle{animation:none}}
+  </style>
+  <script>(c => { c.add('loading'); setTimeout(() => c.remove('loading'), 9000); })(document.documentElement.classList)</script>
   <link rel="preload" as="image" href="images/cover.webp">
-  <link rel="stylesheet" href="css/fonts.css?v=2">
-  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/fonts.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
+  <div id="loading" role="status" aria-label="청첩장을 여는 중"><svg viewBox="0 0 72 48" aria-hidden="true"><circle class="b" pathLength="1" cx="27" cy="24" r="20" transform="rotate(180 27 24)"/><circle class="r" pathLength="1" cx="45" cy="24" r="20" transform="matrix(-1 0 0 1 90 0) rotate(180 45 24)"/></svg></div>
   <main id="page">
     <!-- 화면 크기에 맞춰 js/main.js가 그리는 두 실 -->
     <svg class="threads" aria-hidden="true"><path class="blue"/><path class="red"/></svg>
@@ -106,8 +118,8 @@
       <div class="account bride">
         <button type="button" class="toggle" aria-expanded="false" aria-controls="bride">신부 측 <span>계좌 보기</span></button>
         <div class="number" id="bride" hidden>
-          <p>이정은<br>국민은행 401402-04-013166</p>
-          <button type="button" class="copy" data-copy="국민은행 401402-04-013166">복사</button>
+          <p>이정은<br>국민은행 401302-04-013166</p>
+          <button type="button" class="copy" data-copy="국민은행 401302-04-013166">복사</button>
         </div>
       </div>
     </section>
@@ -123,6 +135,6 @@
     </dialog>
     <div id="toast" role="status"></div>
   </main>
-  <script src="js/main.js?v=2"></script>
+  <script src="js/main.js?v=3"></script>
 </body>
 </html>

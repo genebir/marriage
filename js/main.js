@@ -92,7 +92,7 @@
   const root = $('page');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const paths = document.querySelectorAll('.threads path');
-  let tables = [], frame = 0;
+  let tables = [], frame = 0, ready = false, intro = 0, last = 0;
   const top = n => { let y = 0; while (n && n !== root) { y += n.offsetTop; n = n.offsetParent; } return y; };
   const build = () => {
     const W = root.clientWidth, k = W / 390, cover = $('cover'), end = $('ending');
@@ -112,23 +112,51 @@
     const d = [line(1, px(471), 124), line(-1, W - px(901), 130)];
     tables = d.map((v, n) => { const p = paths[n]; p.setAttribute('d', v); const L = p.getTotalLength(), t = [], hold = innerHeight * 0.24; let my = 0, low = 0;
       for (let l = 0; l <= L; l += 6) { const y = p.getPointAtLength(l).y; low = Math.max(low, y); my = Math.max(my, y < low - 8 ? low + hold : y); t.push(my); }
-      return { p, L, t, now: tables[n] ? tables[n].now : 0 }; });
+      const now = tables[n] ? tables[n].now : 0;
+      p.style.strokeDasharray = now + ' ' + (L + 10); p.style.visibility = now ? 'visible' : 'hidden'; // 그리기 전에는 보이지 않게
+      return { p, L, t, now }; });
     wake();
   };
-  const step = () => {
-    frame = 0; let busy = false;
-    const seen = innerHeight + 40 - root.getBoundingClientRect().top, whole = still.matches || innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  // 처음에는 첫 화면만큼을 2.8초에 걸쳐 그리고, 스크롤하면 읽는 자리까지 따라옵니다
+  const step = time => {
+    frame = 0;
+    if (!ready) return;
+    intro = intro || time;
+    const passed = (time - intro) / 2800, opening = passed < 1 && scrollY < 60, ease = passed < .5 ? 2 * passed * passed : 1 - (2 - 2 * passed) ** 2 / 2;
+    const dt = Math.min(.05, (time - (last || time)) / 1000); last = time;
+    let busy = opening;
+    const seen = innerHeight + 40 - root.getBoundingClientRect().top;
+    const whole = still.matches || innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
     for (const w of tables) {
-      let lo = 0, hi = w.t.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (w.t[mid] <= seen) lo = mid + 1; else hi = mid; }
+      let lo = 0, hi = w.t.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (w.t[mid] <= seen) lo = mid + 1; else hi = mid; }
       const goal = whole ? w.L : Math.min(w.L, Math.max(0, lo - 1) * 6);
-      if (goal > w.now) { w.now = still.matches ? goal : Math.min(goal, w.now + Math.max(3, (goal - w.now) * 0.055)); if (w.now < goal) busy = true; }
+      if (still.matches) w.now = goal;
+      else if (opening) w.now = Math.max(w.now, goal * ease);
+      else if (goal > w.now) { w.now = Math.min(goal, w.now + Math.max(180 * dt, (goal - w.now) * (1 - Math.exp(-3.2 * dt)))); if (w.now < goal) busy = true; }
+      w.p.style.visibility = w.now ? 'visible' : 'hidden';
       w.p.style.strokeDasharray = w.now >= w.L - 1 ? 'none' : w.now + ' ' + (w.L + 10);
     }
-    if (busy) wake();
+    if (busy) wake(); else last = 0;
   };
   const wake = () => { if (!frame) frame = requestAnimationFrame(step); };
   if ('ResizeObserver' in window) new ResizeObserver(build).observe(root); else { build(); addEventListener('resize', build); }
   addEventListener('load', build);
   addEventListener('scroll', wake, { passive: true });
   addEventListener('resize', wake);
+
+  // 로딩 화면: 첫 사진과 글꼴이 준비되면 걷고, 다 걷힌 뒤 실을 그리기 시작합니다
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  const cover = $('cover');
+  const loaded = Promise.all([
+    cover.decode ? cover.decode().catch(() => {}) : 0,
+    document.fonts ? Promise.all(["400 15px 'Invite Sans'", "600 15px 'Invite Sans'", "400 25px 'Invite Serif'"].map(f => document.fonts.load(f, '염기승'))).catch(() => {}) : 0,
+    wait(1300),
+  ]);
+  Promise.race([loaded, wait(7000)]).then(async () => {
+    document.documentElement.classList.remove('loading');
+    await wait(still.matches ? 0 : 450);
+    ready = true;
+    wake();
+  });
 })();
