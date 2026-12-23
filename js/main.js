@@ -145,6 +145,35 @@
   addEventListener('scroll', wake, { passive: true });
   addEventListener('resize', wake);
 
+  // 글자: 화면에 들어오면 한 줄씩 차례로 떠오릅니다 (동작 줄이기를 켠 휴대폰에서는 그대로 보입니다)
+  const lines = [];
+  if ('IntersectionObserver' in window && !still.matches) {
+    root.querySelectorAll('header h1, header p, section h2, section > p, footer p').forEach(block => {
+      if (!block.querySelector('br')) { lines.push(block); return; }
+      const rows = [document.createElement('span')];
+      [...block.childNodes].forEach(node => {
+        if (node.nodeName === 'BR') rows.push(document.createElement('span')); else rows[rows.length - 1].append(node);
+      });
+      rows.forEach(row => { row.className = 'line'; });
+      block.replaceChildren(...rows);
+      lines.push(...rows);
+    });
+    lines.forEach(line => line.classList.add('rise'));
+  }
+  let turn = 0;
+  const reveal = () => {
+    if (!lines.length) return;
+    const seen = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const now = performance.now();
+      turn = Math.min(now + 700, Math.max(now, turn + 130));
+      entry.target.style.transitionDelay = Math.round(turn - now) + 'ms';
+      entry.target.classList.add('in');
+      seen.unobserve(entry.target);
+    }), { rootMargin: '0px 0px -40px' });
+    lines.forEach(line => seen.observe(line));
+  };
+
   // 로딩 화면: 첫 사진과 글꼴이 준비되면 걷고, 다 걷힌 뒤 실을 그리기 시작합니다
   const wait = ms => new Promise(done => setTimeout(done, ms));
   const cover = $('cover');
@@ -158,5 +187,6 @@
     await wait(still.matches ? 0 : 450);
     ready = true;
     wake();
+    reveal();
   });
 })();
