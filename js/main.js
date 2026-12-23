@@ -44,6 +44,45 @@
     toast(await copy(button.dataset.copy) ? '계좌번호를 복사했어요' : '번호를 길게 눌러 복사해 주세요');
   }));
 
+  // 사진 크게 보기: 옆으로 밀어 넘기고, 휴대폰의 뒤로 가기로도 닫힙니다
+  const viewer = $('viewer'), slides = viewer.querySelector('.slides');
+  const photos = [...document.querySelectorAll('.gallery button')];
+  let at = 0;
+  slides.append(...photos.map(button => {
+    const small = button.querySelector('img'), slide = document.createElement('div'), img = new Image();
+    img.alt = small.alt.replace(', 크게 보기', '');
+    img.dataset.src = small.getAttribute('src').replace('images/', 'images/large/');
+    slide.append(img);
+    return slide;
+  }));
+  const show = n => {
+    at = n;
+    viewer.querySelector('.bar span').textContent = `${n + 1} / ${photos.length}`;
+    [n, n + 1, n - 1].forEach(i => { const img = slides.children[i]?.firstChild; if (img && !img.src) img.src = img.dataset.src; });
+  };
+  const go = (n, behavior) => slides.scrollTo({ left: Math.max(0, Math.min(photos.length - 1, n)) * slides.clientWidth, behavior });
+  const glide = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  photos.forEach((button, n) => button.addEventListener('click', () => {
+    viewer.showModal();
+    document.documentElement.style.overflow = 'hidden';
+    show(n);
+    go(n, 'auto');
+    history.pushState({ photo: true }, '');
+  }));
+  slides.addEventListener('scroll', () => {
+    const n = Math.round(slides.scrollLeft / slides.clientWidth);
+    if (viewer.open && n !== at) show(n);
+  }, { passive: true });
+  addEventListener('resize', () => { if (viewer.open) go(at, 'auto'); });
+  viewer.querySelector('.prev').addEventListener('click', () => go(at - 1, glide()));
+  viewer.querySelector('.next').addEventListener('click', () => go(at + 1, glide()));
+  viewer.querySelector('.close').addEventListener('click', () => viewer.close());
+  viewer.addEventListener('close', () => {
+    document.documentElement.style.overflow = '';
+    if (history.state?.photo) history.back();
+  });
+  addEventListener('popstate', () => { if (viewer.open) viewer.close(); });
+
   // 티맵은 앱이 있어야 열립니다
   document.querySelector('.tmap').addEventListener('click', () => {
     setTimeout(() => { if (!document.hidden) toast('티맵 앱이 있어야 열려요'); }, 1800);

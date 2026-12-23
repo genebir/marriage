@@ -35,13 +35,27 @@ h1{font-size:25px;line-height:1.6;letter-spacing:.04em}
 #countdown{margin-top:24px;min-height:1.9em}
 
 .photos{padding:76px 36px}
-.gallery{margin-top:30px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;touch-action:pan-y}
-.gallery img{grid-column:span 2;display:block;width:100%;height:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 66%;background:#dfe3e2;pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.gallery .big{grid-column:span 4;grid-row:span 2;aspect-ratio:auto;min-height:0;object-position:50% 60%;position:relative;height:0;min-height:100%}
+.hint{margin-top:4px;font-size:14px}
+.gallery{margin-top:26px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.gallery button{grid-column:span 2;position:relative;aspect-ratio:3/4;padding:0;background:#dfe3e2;overflow:hidden}
+.gallery img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 66%}
+.gallery .big{grid-column:span 4;grid-row:span 2;aspect-ratio:auto}
+.gallery .big img{object-position:50% 60%}
 .gallery .right{grid-column:3/span 4}
 .gallery .left{grid-column:1/span 2}
 .gallery .wide{grid-column:span 6;aspect-ratio:3/2}
 .gallery .half{grid-column:span 3}
+
+#viewer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#1f2326;color:#fff}
+#viewer::backdrop{background:#1f2326}
+.slides{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;outline:0}
+.slides::-webkit-scrollbar{display:none}
+.slides div{flex:none;width:100%;height:100%;padding:64px 0 84px;scroll-snap-align:center;scroll-snap-stop:always}
+.slides img{display:block;width:100%;height:100%;object-fit:contain}
+#viewer button{min-width:64px;min-height:48px;background:none}
+#viewer button:focus-visible{outline-color:#fff}
+.close{position:absolute;right:8px;top:8px}
+.bar{position:absolute;left:16px;right:16px;bottom:18px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
 
 .way{padding:30px 40px 80px}
 .place{margin-top:14px;font-size:16px}
