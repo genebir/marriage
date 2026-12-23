@@ -1,0 +1,95 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const wedding = new Date('2027-03-20T14:00:00+09:00');
+
+  // 남은 시간
+  const count = () => {
+    const m = Math.floor((wedding - Date.now()) / 60000);
+    $('countdown').textContent = m > 0
+      ? `${Math.floor(m / 1440)}일 ${Math.floor(m % 1440 / 60)}시간 ${m % 60}분 남았습니다`
+      : '함께해 주셔서 고맙습니다';
+  };
+  count();
+  setInterval(count, 15000);
+
+  // 짧은 알림
+  let hide;
+  const toast = text => {
+    $('toast').textContent = text;
+    $('toast').classList.add('on');
+    clearTimeout(hide);
+    hide = setTimeout(() => $('toast').classList.remove('on'), 2200);
+  };
+
+  // 계좌 펼치기와 복사
+  document.querySelectorAll('.toggle').forEach(button => button.addEventListener('click', () => {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', open);
+    button.lastElementChild.textContent = open ? '접기' : '계좌 보기';
+    $(button.getAttribute('aria-controls')).hidden = !open;
+  }));
+  const copy = async text => {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* 일부 앱 속 브라우저 */ }
+    const box = document.createElement('textarea');
+    box.value = text;
+    box.style.cssText = 'position:fixed;top:0;opacity:0';
+    document.body.append(box);
+    box.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { /* 아래에서 안내 */ }
+    box.remove();
+    return ok;
+  };
+  document.querySelectorAll('.copy').forEach(button => button.addEventListener('click', async () => {
+    toast(await copy(button.dataset.copy) ? '계좌번호를 복사했어요' : '번호를 길게 눌러 복사해 주세요');
+  }));
+
+  // 티맵은 앱이 있어야 열립니다
+  document.querySelector('.tmap').addEventListener('click', () => {
+    setTimeout(() => { if (!document.hidden) toast('티맵 앱이 있어야 열려요'); }, 1800);
+  });
+
+  // 두 실: 화면 폭에 맞춰 길을 계산하고, 스크롤한 만큼 그립니다
+  const root = $('page');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const paths = document.querySelectorAll('.threads path');
+  let tables = [], frame = 0;
+  const top = n => { let y = 0; while (n && n !== root) { y += n.offsetTop; n = n.offsetParent; } return y; };
+  const build = () => {
+    const W = root.clientWidth, k = W / 390, cover = $('cover'), end = $('ending');
+    if (!W) return;
+    const H = cover.offsetHeight, f = Math.max(W / 1365, H / 2048), px = x => x * f - (1365 * f - W) / 2, y1 = 1099 * f - (2048 * f - H) * 0.75, ye = top(end) + 447, e = 18 * k;
+    // side = 1 draws from the left edge, -1 mirrors it from the right edge
+    const line = (side, cx, R) => {
+      const X = x => side > 0 ? x : W - x, sw = side > 0 ? 0 : 1, half = (x, d) => 'A' + d / 2 + ' ' + d / 2 + ' 0 0 ' + sw + ' ' + X(x) + ' ' + y1;
+      const a = 300 * f, i = 273 * f, z = W / 2;
+      return 'M' + X(e) + ' 0C' + X(e) + ' ' + y1 * 0.43 + ' ' + X(cx - a) + ' ' + y1 * 0.71 + ' ' + X(cx - a) + ' ' + y1
+      + half(cx + a, 2 * a) + half(cx - i, a + i) + half(cx + i, 2 * i) + half(cx - a, a + i)
+      + 'C' + X(cx - a) + ' ' + (y1 + (H - y1) * 0.4) + ' ' + X(e) + ' ' + (y1 + (H - y1) * 0.6) + ' ' + X(e) + ' ' + H
+      + 'V' + (ye - 447)
+      + 'C' + X(e) + ' ' + (ye - 257) + ' ' + X(z - R) + ' ' + (ye - 157) + ' ' + X(z - R) + ' ' + ye
+      + 'A' + R + ' ' + R + ' 0 0 ' + sw + ' ' + X(z + R) + ' ' + ye + 'A' + R + ' ' + R + ' 0 0 ' + sw + ' ' + X(z - R) + ' ' + ye;
+    };
+    const d = [line(1, px(471), 124), line(-1, W - px(901), 130)];
+    tables = d.map((v, n) => { const p = paths[n]; p.setAttribute('d', v); const L = p.getTotalLength(), t = [], hold = innerHeight * 0.24; let my = 0, low = 0;
+      for (let l = 0; l <= L; l += 6) { const y = p.getPointAtLength(l).y; low = Math.max(low, y); my = Math.max(my, y < low - 8 ? low + hold : y); t.push(my); }
+      return { p, L, t, now: tables[n] ? tables[n].now : 0 }; });
+    wake();
+  };
+  const step = () => {
+    frame = 0; let busy = false;
+    const seen = innerHeight + 40 - root.getBoundingClientRect().top, whole = still.matches || innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+    for (const w of tables) {
+      let lo = 0, hi = w.t.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (w.t[mid] <= seen) lo = mid + 1; else hi = mid; }
+      const goal = whole ? w.L : Math.min(w.L, Math.max(0, lo - 1) * 6);
+      if (goal > w.now) { w.now = still.matches ? goal : Math.min(goal, w.now + Math.max(3, (goal - w.now) * 0.055)); if (w.now < goal) busy = true; }
+      w.p.style.strokeDasharray = w.now >= w.L - 1 ? 'none' : w.now + ' ' + (w.L + 10);
+    }
+    if (busy) wake();
+  };
+  const wake = () => { if (!frame) frame = requestAnimationFrame(step); };
+  if ('ResizeObserver' in window) new ResizeObserver(build).observe(root); else { build(); addEventListener('resize', build); }
+  addEventListener('load', build);
+  addEventListener('scroll', wake, { passive: true });
+  addEventListener('resize', wake);
+})();
