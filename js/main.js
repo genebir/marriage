@@ -163,15 +163,17 @@
   let turn = 0;
   const reveal = () => {
     if (!lines.length) return;
-    const seen = new IntersectionObserver(entries => entries.forEach(entry => {
+    const show = (entries, seen) => entries.forEach(entry => {
       if (!entry.isIntersecting) return;
       const now = performance.now();
       turn = Math.min(now + 700, Math.max(now, turn + 130));
       entry.target.style.transitionDelay = Math.round(turn - now) + 'ms';
       entry.target.classList.add('in');
       seen.unobserve(entry.target);
-    }), { rootMargin: '0px 0px -40px' });
-    lines.forEach(line => seen.observe(line));
+    });
+    // 첫 화면의 이름, 날짜, 장소는 스크롤을 기다리지 않습니다
+    const first = new IntersectionObserver(show), rest = new IntersectionObserver(show, { rootMargin: '0px 0px -40px' });
+    lines.forEach(line => (line.closest('header') ? first : rest).observe(line));
   };
 
   // 로딩 화면: 첫 사진과 글꼴이 준비되면 걷고, 다 걷힌 뒤 실을 그리기 시작합니다
